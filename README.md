@@ -130,7 +130,15 @@ node tests/studio.smoke.test.mjs
 2. Register it in `src/js/sequences/registry.js`.
 3. Select it via `sequenceId` in `DEFAULT_SEQUENCE_CONFIG` or `AntigravityStudio.updateConfig({ sequenceId: 'your-sequence' })`.
 
+## Agent Skills System
+
+This repository includes **12 specialized Antigravity workspace skills** under [`.agents/skills/`](./.agents/skills/README.md) covering the full documentary pipeline:
+
+`animation-director`, `gsap-animation`, `hyperframes-production`, `documentary-storytelling`, `storyboard-director`, `design-critique`, `cinematic-art-direction`, `youtube-research`, `fact-checking`, `video-rendering`, `audio-design`, and `quality-control`.
+
+Antigravity automatically discovers skills in `.agents/skills/<name>/SKILL.md`, or you can activate them explicitly by name in your prompts. See [`.agents/skills/README.md`](./.agents/skills/README.md) for the verified open-source tool-license registry and activation examples.
+
 ## License
 
-- Studio source code: Open for your documentary production and future expansion.
-- GSAP (`3.13.0`): Bundled from the official open distribution (no paid subscription or API key required).
+- Studio source code & skills: Open for your documentary production and future expansion.
+- GSAP (`3.13.0`): Bundled under the Standard "No Charge" GreenSock License (free for personal and commercial use, including bonus plugins since 3.13; no paid subscription or API key required, though not an OSI-approved open-source license).

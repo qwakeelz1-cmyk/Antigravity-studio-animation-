@@ -112,4 +112,49 @@ for (const fnName of ['shutterTransition', 'beamWipe', 'sceneFade', 'depthShift'
 
 assert.equal(typeof getSequence('documentary-intro').build, 'function');
 
-console.log('✓ All Antigravity Studio smoke tests passed.');
+// 8. Verify all 12 Antigravity workspace skills exist with valid frontmatter & sections
+const expectedSkills = [
+  'animation-director',
+  'gsap-animation',
+  'hyperframes-production',
+  'documentary-storytelling',
+  'storyboard-director',
+  'design-critique',
+  'cinematic-art-direction',
+  'youtube-research',
+  'fact-checking',
+  'video-rendering',
+  'audio-design',
+  'quality-control',
+];
+
+const requiredSkillSections = [
+  '## Purpose',
+  '## When to Activate',
+  '## Step-by-Step Instructions',
+  '## Quality Standards',
+  '## Recommended Free Tools',
+  '## Example Prompts',
+  '## Known Limitations',
+];
+
+assert.ok(fs.existsSync(path.join(rootDir, '.agents/skills/README.md')), 'Missing .agents/skills/README.md');
+
+for (const skillName of expectedSkills) {
+  const skillPath = path.join(rootDir, '.agents/skills', skillName, 'SKILL.md');
+  assert.ok(fs.existsSync(skillPath), `Missing skill file: ${skillPath}`);
+  const content = fs.readFileSync(skillPath, 'utf8');
+  const match = content.match(/^---\n([\s\S]*?)\n---\n/);
+  assert.ok(match, `Missing YAML frontmatter in ${skillName}`);
+  const frontmatter = match[1];
+  assert.ok(
+    new RegExp(`^name:\\s*${skillName}\\s*$`, 'm').test(frontmatter),
+    `Frontmatter name mismatch in ${skillName}`
+  );
+  assert.ok(/^description:\s*\S+/m.test(frontmatter), `Missing description in ${skillName}`);
+  for (const section of requiredSkillSections) {
+    assert.ok(content.includes(section), `Missing section "${section}" in ${skillName}`);
+  }
+}
+
+console.log('✓ All Antigravity Studio and 12-skill validation tests passed.');
