@@ -1,0 +1,61 @@
+/* ==========================================================================
+   Antigravity Documentary Studio — Design Tokens
+   Editorial dark cinema palette: Obsidian, Archival Ivory, Warm Brass.
+   ========================================================================== */
+
+:root {
+  /* Studio chrome surfaces */
+  --bg-studio: #08090b;
+  --bg-bar: rgba(12, 14, 17, 0.9);
+  --bg-surface: #12151a;
+  --bg-surface-elevated: #181c23;
+  --bg-control: rgba(242, 237, 228, 0.06);
+  --bg-control-hover: rgba(242, 237, 228, 0.12);
+  --bg-control-active: rgba(207, 161, 90, 0.18);
+
+  /* Ink & contrast */
+  --ink-primary: #f2ede4;
+  --ink-secondary: #b7afa3;
+  --ink-muted: #767d87;
+
+  /* Hairlines & dividers (neutral only) */
+  --border-subtle: rgba(242, 237, 228, 0.09);
+  --border-strong: rgba(242, 237, 228, 0.18);
+
+  /* Documentary stage colors (live-adjustable via studioState) */
+  --stage-bg-deep: #07080a;
+  --stage-bg-mid: #101319;
+  --stage-accent: #cfa15a;
+  --stage-accent-rgb: 207, 161, 90;
+  --stage-accent-soft: rgba(var(--stage-accent-rgb), 0.22);
+  --stage-ink: #f2ede4;
+  --stage-ink-soft: rgba(242, 237, 228, 0.72);
+  --stage-ink-muted: rgba(242, 237, 228, 0.44);
+
+  /* Typography */
+  --font-display: "Cormorant Garamond", "Georgia", "Times New Roman", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Spacing & sizing */
+  --touch-target: 44px;
+  --header-h: 52px;
+  --stage-w: 1080px;
+  --stage-h: 1920px;
+
+  /* Shadows */
+  --shadow-stage: 0 28px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(242, 237, 228, 0.08);
+  --shadow-sheet: 0 -20px 60px rgba(0, 0, 0, 0.72);
+
+  /* Z-index layers */
+  --z-stage: 1;
+  --z-chrome: 20;
+  --z-scrim: 40;
+  --z-sheet: 50;
+}

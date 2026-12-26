@@ -1,0 +1,549 @@
+/* ==========================================================================
+   Documentary Animation Stage — Exact 1080 × 1920 (9:16 Vertical Canvas)
+   Every coordinate, font size, and hairline is authored at native 1080×1920
+   and scaled uniformly by src/js/core/stageScaler.js.
+   ========================================================================== */
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1080px;
+  height: 1920px;
+  transform-origin: top left;
+  overflow: hidden;
+  background: var(--stage-bg-deep);
+  color: var(--stage-ink);
+  font-family: var(--font-sans);
+  user-select: none;
+  will-change: transform;
+}
+
+.stage-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- Background Atmospheric Stack ---------- */
+.layer-backdrop {
+  background:
+    radial-gradient(ellipse 90% 62% at 50% 44%, #171b23 0%, #0d0f14 48%, #07080a 100%);
+}
+
+/* Warm tungsten atmospheric beam */
+.layer-lightshaft {
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 34%, rgba(var(--stage-accent-rgb), 0.16) 0%, rgba(var(--stage-accent-rgb), 0.04) 45%, transparent 74%),
+    linear-gradient(160deg, transparent 22%, rgba(var(--stage-accent-rgb), 0.06) 49%, transparent 76%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Layered horizon silhouette & subtle topographic arc depth */
+.layer-terrain {
+  overflow: hidden;
+  opacity: 0.9;
+}
+
+.terrain-svg {
+  position: absolute;
+  left: -80px;
+  bottom: 0;
+  width: 1240px;
+  height: 1920px;
+}
+
+.terrain-arc {
+  fill: none;
+  stroke: rgba(242, 237, 228, 0.08);
+  stroke-width: 1.5;
+  will-change: transform, opacity;
+}
+
+.terrain-arc-accent {
+  stroke: rgba(var(--stage-accent-rgb), 0.24);
+  stroke-width: 1.5;
+}
+
+.terrain-ridge {
+  will-change: transform, opacity;
+}
+
+/* Dust / fog canvas */
+.layer-atmosphere {
+  width: 1080px;
+  height: 1920px;
+  opacity: 0.85;
+  transition: opacity 0.35s ease;
+}
+
+.stage.no-atmosphere .layer-atmosphere {
+  opacity: 0;
+}
+
+/* Subtle procedural 35mm film grain overlay */
+.layer-grain {
+  opacity: 0.075;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  transition: opacity 0.35s ease;
+}
+
+.stage.no-grain .layer-grain {
+  opacity: 0;
+}
+
+/* Deep cinema vignette */
+.layer-vignette {
+  background: radial-gradient(
+    ellipse 78% 70% at 50% 48%,
+    transparent 38%,
+    rgba(5, 6, 8, 0.42) 76%,
+    rgba(3, 4, 6, 0.88) 100%
+  );
+}
+
+/* Subtle letterbox aperture bars */
+.letterbox-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 112px;
+  background: #040507;
+  z-index: 12;
+  will-change: transform;
+}
+
+.letterbox-top {
+  top: 0;
+  border-bottom: 1px solid rgba(242, 237, 228, 0.08);
+}
+
+.letterbox-bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(242, 237, 228, 0.08);
+}
+
+/* ---------- Archival Framing & Registration Marks ---------- */
+.layer-frame {
+  z-index: 8;
+}
+
+.frame-bracket {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.frame-bracket::before,
+.frame-bracket::after {
+  content: "";
+  position: absolute;
+  background: rgba(242, 237, 228, 0.42);
+}
+
+.frame-bracket::before {
+  width: 58px;
+  height: 2px;
+}
+
+.frame-bracket::after {
+  width: 2px;
+  height: 58px;
+}
+
+.bracket-tl { top: 158px; left: 74px; }
+.bracket-tl::before { top: 0; left: 0; }
+.bracket-tl::after { top: 0; left: 0; }
+
+.bracket-tr { top: 158px; right: 74px; }
+.bracket-tr::before { top: 0; right: 0; }
+.bracket-tr::after { top: 0; right: 0; }
+
+.bracket-bl { bottom: 158px; left: 74px; }
+.bracket-bl::before { bottom: 0; left: 0; }
+.bracket-bl::after { bottom: 0; left: 0; }
+
+.bracket-br { bottom: 158px; right: 74px; }
+.bracket-br::before { bottom: 0; right: 0; }
+.bracket-br::after { bottom: 0; right: 0; }
+
+/* Center crosshair tick */
+.center-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 84px;
+  height: 84px;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.crosshair-h,
+.crosshair-v {
+  position: absolute;
+  background: rgba(var(--stage-accent-rgb), 0.52);
+}
+
+.crosshair-h {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+
+.crosshair-v {
+  left: 50%;
+  top: 0;
+  height: 100%;
+  width: 1.5px;
+  transform: translateX(-50%);
+}
+
+/* Archival edge rules & coordinates */
+.meta-rail-top {
+  position: absolute;
+  top: 174px;
+  left: 156px;
+  right: 156px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--stage-ink-soft);
+}
+
+.meta-rail-bottom {
+  position: absolute;
+  bottom: 172px;
+  left: 156px;
+  right: 156px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--stage-ink-muted);
+}
+
+.meta-item {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ---------- Act Scenes ---------- */
+.scene-act {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 200px 92px;
+  text-align: center;
+  z-index: 6;
+}
+
+/* Masked text containers */
+.mask-line {
+  display: block;
+  overflow: hidden;
+  padding: 6px 0;
+}
+
+.mask-inner {
+  display: block;
+  will-change: transform, opacity;
+}
+
+/* Act I: Location / cold-open slate */
+.act-open-slate {
+  gap: 32px;
+}
+
+.open-rule {
+  width: 240px;
+  height: 2px;
+  background: var(--stage-accent);
+  transform-origin: center center;
+  transform: scaleX(0);
+  will-change: transform, opacity;
+}
+
+.open-coordinates {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--stage-ink);
+  min-height: 36px;
+}
+
+.open-subnote {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--stage-ink-muted);
+}
+
+/* Act II: Documentary quote */
+.act-quote {
+  gap: 20px;
+  padding: 200px 104px;
+}
+
+.quote-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--stage-accent);
+  margin-bottom: 18px;
+}
+
+.quote-text {
+  font-family: var(--font-display);
+  font-size: 74px;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.24;
+  letter-spacing: 0.01em;
+  color: var(--stage-ink);
+}
+
+.quote-rule {
+  width: 120px;
+  height: 2px;
+  margin-top: 28px;
+  background: rgba(242, 237, 228, 0.32);
+  transform-origin: center center;
+  transform: scaleX(0);
+}
+
+/* Act III: Monumental Hero Title Lockup */
+.act-hero {
+  gap: 0;
+  will-change: transform, opacity;
+}
+
+.hero-emblem {
+  width: 118px;
+  height: 118px;
+  margin-bottom: 52px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.hero-emblem circle,
+.hero-emblem line,
+.hero-emblem polygon {
+  transform-origin: 50% 50%;
+}
+
+.hero-kicker {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: var(--stage-accent);
+  margin-bottom: 34px;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--stage-ink);
+  line-height: 0.96;
+}
+
+.hero-title-line {
+  display: block;
+  overflow: hidden;
+  padding: 6px 12px;
+}
+
+.hero-title-top {
+  display: block;
+  font-size: 132px;
+  letter-spacing: 0.16em;
+  will-change: transform, opacity, letter-spacing;
+}
+
+.hero-title-bottom {
+  display: block;
+  font-size: 118px;
+  letter-spacing: 0.14em;
+  will-change: transform, opacity, letter-spacing;
+}
+
+.hero-divider {
+  width: 520px;
+  height: 2px;
+  margin: 54px auto 46px;
+  background: var(--stage-accent);
+  transform-origin: center center;
+  transform: scaleX(0);
+  will-change: transform, opacity;
+}
+
+.hero-subtitle {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--stage-ink-soft);
+}
+
+/* Act IV: Chapter & Studio Credit */
+.act-credit {
+  gap: 28px;
+  padding-top: 760px;
+}
+
+.credit-rule {
+  width: 96px;
+  height: 2px;
+  background: var(--stage-accent);
+  transform-origin: center center;
+  transform: scaleX(0);
+}
+
+.credit-chapter {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--stage-ink);
+}
+
+.credit-studio {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--stage-ink-muted);
+  margin-top: 10px;
+}
+
+/* ---------- Shutter Transition Overlay ---------- */
+.layer-shutter {
+  z-index: 10;
+}
+
+.shutter-blade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 51%;
+  background: #050608;
+  will-change: transform;
+}
+
+.shutter-top {
+  top: 0;
+  transform: scaleY(0);
+  transform-origin: top center;
+  border-bottom: 2px solid rgba(var(--stage-accent-rgb), 0.35);
+}
+
+.shutter-bottom {
+  bottom: 0;
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  border-top: 2px solid rgba(var(--stage-accent-rgb), 0.35);
+}
+
+/* Iris / fade-to-black curtain */
+.layer-curtain {
+  z-index: 14;
+  background: #040507;
+  opacity: 1;
+  will-change: opacity;
+}
+
+/* Vertical editorial scan wipe line */
+.wipe-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(var(--stage-accent-rgb), 0.65) 50%,
+    transparent 100%
+  );
+  opacity: 0;
+  z-index: 11;
+  will-change: transform, opacity;
+}
+
+/* ---------- Optional 9:16 Safe-Zone Guide (Shorts / Reels / TikTok) ---------- */
+.layer-safezone {
+  z-index: 18;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.stage.show-safezone .layer-safezone {
+  opacity: 1;
+}
+
+.safezone-box {
+  position: absolute;
+  top: 220px;
+  left: 86px;
+  right: 132px;
+  bottom: 340px;
+  border: 2px dashed rgba(242, 237, 228, 0.34);
+  border-radius: 12px;
+}
+
+.safezone-tag {
+  position: absolute;
+  top: -36px;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(242, 237, 228, 0.56);
+}
+
+.safezone-ui-right {
+  position: absolute;
+  right: 26px;
+  bottom: 380px;
+  width: 82px;
+  height: 460px;
+  border: 1.5px dashed rgba(var(--stage-accent-rgb), 0.34);
+  border-radius: 10px;
+}
+
+.safezone-ui-bottom {
+  position: absolute;
+  left: 44px;
+  right: 132px;
+  bottom: 128px;
+  height: 170px;
+  border: 1.5px dashed rgba(var(--stage-accent-rgb), 0.34);
+  border-radius: 10px;
+}

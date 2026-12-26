@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090b">
+  <meta name="description" content="Mobile-friendly 2D documentary animation studio with a responsive 9:16 vertical stage (1080×1920), GSAP timeline engine, and reusable animation primitives.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Antigravity Studio — 2D Documentary Animation</title>
+
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+
+  <!-- Open-source editorial typography via Google Fonts (graceful system fallbacks when offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Studio Design System -->
+  <link rel="stylesheet" href="./src/css/tokens.css">
+  <link rel="stylesheet" href="./src/css/base.css">
+  <link rel="stylesheet" href="./src/css/studio.css">
+  <link rel="stylesheet" href="./src/css/stage.css">
+</head>
+<body>
+  <div class="studio-app" id="studio-app">
+
+    <!-- Compact Top Studio Header -->
+    <header class="studio-header" id="studio-header">
+      <div class="brand">
+        <img class="brand-mark" src="./assets/icon.svg" alt="" width="26" height="26">
+        <div class="brand-text">
+          <span class="brand-name">Antigravity Studio</span>
+          <span class="brand-meta">9:16 · 1080×1920 · 15.0s</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="ctrl-btn" id="btn-safezone" type="button" aria-label="Toggle 9:16 safe zone overlay" aria-pressed="false" title="Safe Zone Guide">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="2" width="16" height="20" rx="2" stroke-dasharray="3 3" />
+            <rect x="7" y="6" width="10" height="10" rx="1" />
+          </svg>
+          <span class="ctrl-btn-label hide-xs">Guides</span>
+        </button>
+
+        <button class="ctrl-btn" id="btn-customize" type="button" aria-label="Customize sequence settings" aria-controls="customize-sheet" aria-expanded="false" title="Customize">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+            <circle cx="9" cy="7" r="2.5" fill="var(--bg-studio)" />
+            <circle cx="15" cy="17" r="2.5" fill="var(--bg-studio)" />
+          </svg>
+          <span class="ctrl-btn-label hide-xs">Customize</span>
+        </button>
+
+        <button class="ctrl-btn" id="btn-cinema" type="button" aria-label="Enter fullscreen preview mode" title="Fullscreen Preview">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 9:16 Vertical Animation Stage Viewport -->
+    <main class="stage-viewport" id="stage-viewport" aria-label="9:16 documentary animation preview">
+      <div class="stage-shell" id="stage-shell">
+        <div class="stage" id="animation-stage" role="img" aria-label="15-second cinematic documentary title sequence">
+
+          <!-- Background Layers -->
+          <div class="stage-layer layer-backdrop"></div>
+          <div class="stage-layer layer-lightshaft" id="stage-lightshaft"></div>
+
+          <!-- Atmospheric Alpine / Glacial Horizon Vector Silhouettes & Contour Arcs -->
+          <div class="stage-layer layer-terrain" id="stage-terrain" aria-hidden="true">
+            <svg class="terrain-svg" viewBox="0 0 1240 1920" preserveAspectRatio="xMidYMid slice">
+              <!-- Subtle orbital / cartographic contour arcs -->
+              <circle class="terrain-arc terrain-arc-accent" id="arc-outer" cx="620" cy="860" r="560" />
+              <circle class="terrain-arc" id="arc-mid" cx="620" cy="860" r="410" />
+              <circle class="terrain-arc" id="arc-inner" cx="620" cy="860" r="265" />
+
+              <!-- Layered mountain horizon depth -->
+              <path class="terrain-ridge" id="ridge-far" fill="#131720" fill-opacity="0.78"
+                d="M0,1430 L130,1360 L270,1395 L430,1290 L590,1345 L740,1255 L890,1335 L1060,1280 L1240,1370 L1240,1920 L0,1920 Z" />
+              <path class="terrain-ridge" id="ridge-mid" fill="#0d1016" fill-opacity="0.92"
+                d="M0,1520 L180,1445 L340,1490 L515,1390 L690,1470 L860,1385 L1045,1465 L1240,1420 L1240,1920 L0,1920 Z" />
+              <path class="terrain-ridge" id="ridge-near" fill="#08090d"
+                d="M0,1625 L220,1560 L440,1610 L650,1525 L880,1595 L1100,1545 L1240,1585 L1240,1920 L0,1920 Z" />
+              <line x1="0" y1="1520" x2="1240" y2="1520" stroke="rgba(242,237,228,0.06)" stroke-width="1" />
+            </svg>
+          </div>
+
+          <!-- Ambient drifting dust canvas -->
+          <canvas class="stage-layer layer-atmosphere" id="atmosphere-canvas" width="540" height="960"></canvas>
+
+          <!-- Subtle 35mm film grain & vignette -->
+          <div class="stage-layer layer-grain"></div>
+          <div class="stage-layer layer-vignette"></div>
+
+          <!-- Archival Frame Marks & Edge Metadata -->
+          <div class="stage-layer layer-frame" aria-hidden="true">
+            <div class="frame-bracket bracket-tl"></div>
+            <div class="frame-bracket bracket-tr"></div>
+            <div class="frame-bracket bracket-bl"></div>
+            <div class="frame-bracket bracket-br"></div>
+
+            <div class="center-crosshair" id="center-crosshair">
+              <div class="crosshair-h"></div>
+              <div class="crosshair-v"></div>
+            </div>
+
+            <div class="meta-rail-top">
+              <span class="meta-item" id="meta-reel">REEL 01</span>
+              <span class="meta-item" id="meta-aspect">9:16 · 24FPS</span>
+            </div>
+
+            <div class="meta-rail-bottom">
+              <span class="meta-item" id="meta-timecode">00:00:00</span>
+              <span class="meta-item" id="meta-series">ARCHIVE SERIES</span>
+            </div>
+          </div>
+
+          <!-- ACT I: Cold Open & Location Slate (0.0s – 3.6s) -->
+          <section class="scene-act act-open-slate" id="act-open" aria-label="Opening location card">
+            <div class="open-rule" id="open-rule"></div>
+            <p class="open-coordinates" id="open-coordinates"></p>
+            <span class="mask-line">
+              <span class="mask-inner open-subnote" id="open-subnote">FIELD ARCHIVE · EXPEDITION IV</span>
+            </span>
+          </section>
+
+          <!-- ACT II: Editorial Quote (3.6s – 7.6s) -->
+          <section class="scene-act act-quote" id="act-quote" aria-label="Opening quote">
+            <span class="mask-line">
+              <span class="mask-inner quote-eyebrow" id="quote-eyebrow">PROLOGUE</span>
+            </span>
+            <p class="quote-text">
+              <span class="mask-line">
+                <span class="mask-inner" id="quote-line-1">Some places remember a world</span>
+              </span>
+              <span class="mask-line">
+                <span class="mask-inner" id="quote-line-2">we have never seen.</span>
+              </span>
+            </p>
+            <div class="quote-rule" id="quote-rule"></div>
+          </section>
+
+          <!-- ACT III: Hero Documentary Title Lockup (7.6s – 15.0s) -->
+          <section class="scene-act act-hero" id="act-hero" aria-label="Documentary title">
+            <svg class="hero-emblem" id="hero-emblem" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(242,237,228,0.28)" stroke-width="1.5" />
+              <circle id="emblem-accent-ring" cx="60" cy="60" r="32" fill="none" stroke="var(--stage-accent)" stroke-width="1.8" stroke-dasharray="60 142" />
+              <line x1="60" y1="6" x2="60" y2="26" stroke="rgba(242,237,228,0.65)" stroke-width="1.5" />
+              <line x1="60" y1="94" x2="60" y2="114" stroke="rgba(242,237,228,0.65)" stroke-width="1.5" />
+              <polygon points="60,48 70,60 60,72 50,60" fill="var(--stage-accent)" />
+            </svg>
+
+            <span class="mask-line">
+              <span class="mask-inner hero-kicker" id="hero-kicker">A DOCUMENTARY FILM</span>
+            </span>
+
+            <h1 class="hero-title" id="hero-title">
+              <span class="hero-title-line">
+                <span class="hero-title-top" id="title-line-1">SILENT</span>
+              </span>
+              <span class="hero-title-line">
+                <span class="hero-title-bottom" id="title-line-2">FRONTIERS</span>
+              </span>
+            </h1>
+
+            <div class="hero-divider" id="hero-divider"></div>
+
+            <span class="mask-line">
+              <span class="mask-inner hero-subtitle" id="hero-subtitle">BENEATH THE ICE</span>
+            </span>
+          </section>
+
+          <!-- ACT IV: Chapter Slate & Studio Credit (11.6s – 15.0s) -->
+          <section class="scene-act act-credit" id="act-credit" aria-label="Chapter and studio credit">
+            <div class="credit-rule" id="credit-rule"></div>
+            <span class="mask-line">
+              <span class="mask-inner credit-chapter" id="credit-chapter">CHAPTER I · 77°50′S</span>
+            </span>
+            <span class="mask-line">
+              <span class="mask-inner credit-studio" id="credit-studio">ANTIGRAVITY STUDIO · MMXXVI</span>
+            </span>
+          </section>
+
+          <!-- Transitions & Letterbox Bars -->
+          <div class="stage-layer layer-shutter" aria-hidden="true">
+            <div class="shutter-blade shutter-top" id="shutter-top"></div>
+            <div class="shutter-blade shutter-bottom" id="shutter-bottom"></div>
+          </div>
+          <div class="wipe-beam" id="wipe-beam" aria-hidden="true"></div>
+          <div class="letterbox-bar letterbox-top" id="letterbox-top" aria-hidden="true"></div>
+          <div class="letterbox-bar letterbox-bottom" id="letterbox-bottom" aria-hidden="true"></div>
+          <div class="stage-layer layer-curtain" id="stage-curtain" aria-hidden="true"></div>
+
+          <!-- Optional Mobile Safe-Zone Overlay -->
+          <div class="stage-layer layer-safezone" aria-hidden="true">
+            <div class="safezone-box">
+              <span class="safezone-tag">9:16 Safe Title Area</span>
+            </div>
+            <div class="safezone-ui-right"></div>
+            <div class="safezone-ui-bottom"></div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Mobile-Friendly Transport Dock -->
+    <footer class="transport-dock" id="transport-dock" aria-label="Playback controls">
+      <div class="timeline-row">
+        <span class="timecode" id="timecode-display">
+          <span id="timecode-current">00:00.0</span><span class="timecode-duration"> / 00:15.0</span>
+        </span>
+
+        <div class="scrubber-wrap">
+          <div class="scrubber-track" id="scrubber-track">
+            <div class="scrubber-fill" id="scrubber-fill"></div>
+            <span class="scrubber-marker" style="left: 24%;" title="Act II: Prologue"></span>
+            <span class="scrubber-marker" style="left: 50.6%;" title="Act III: Title Reveal"></span>
+            <span class="scrubber-marker" style="left: 77.3%;" title="Act IV: Chapter Slate"></span>
+          </div>
+          <input class="scrubber-input" id="timeline-scrubber" type="range" min="0" max="15" step="0.01" value="0" aria-label="Scrub animation timeline">
+        </div>
+
+        <span class="act-pill" id="act-label">ACT I</span>
+      </div>
+
+      <div class="controls-row">
+        <div class="controls-group">
+          <button class="ctrl-btn is-primary" id="btn-play" type="button" aria-label="Pause animation" aria-pressed="true">
+            <svg class="icon" id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+              <polygon points="7,5 20,12 7,19" />
+            </svg>
+            <svg class="icon" id="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          </button>
+
+          <button class="ctrl-btn" id="btn-restart" type="button" aria-label="Restart sequence" title="Restart (R)">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <polyline points="3 3 3 8 8 8" />
+            </svg>
+          </button>
+
+          <button class="ctrl-btn is-active" id="btn-loop" type="button" aria-label="Toggle loop playback" aria-pressed="true" title="Loop (L)">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="controls-group">
+          <button class="ctrl-btn ctrl-btn-mono" id="btn-speed" type="button" aria-label="Change playback speed" title="Playback Speed">1×</button>
+          <button class="ctrl-btn" id="btn-step-back" type="button" aria-label="Jump back 1 second" title="Back 1s">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button class="ctrl-btn" id="btn-step-fwd" type="button" aria-label="Jump forward 1 second" title="Forward 1s">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Exit Cinema Mode Button -->
+    <button class="cinema-exit-btn" id="btn-exit-cinema" type="button" aria-label="Exit fullscreen preview">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="4 14 10 14 10 20" />
+        <polyline points="20 10 14 10 14 4" />
+        <line x1="14" y1="10" x2="21" y2="3" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </svg>
+      <span>Exit Preview</span>
+    </button>
+
+    <!-- Slide-up Customize Sheet (Side Drawer on Desktop) -->
+    <div class="sheet-scrim" id="sheet-scrim"></div>
+    <aside class="studio-sheet" id="customize-sheet" aria-label="Sequence customization" aria-hidden="true">
+      <div class="sheet-handle-wrap" aria-hidden="true">
+        <div class="sheet-handle"></div>
+      </div>
+
+      <div class="sheet-header">
+        <div>
+          <h2 class="sheet-title">Sequence Inspector</h2>
+          <p class="sheet-subtitle">Adjust title, pacing, color &amp; layers live</p>
+        </div>
+        <button class="ctrl-btn" id="btn-close-sheet" type="button" aria-label="Close inspector">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-body">
+        <section class="sheet-section">
+          <span class="section-label">Typography &amp; Copy</span>
+          <div class="field-grid">
+            <label class="field">
+              <span class="field-label">Title Line 1</span>
+              <input class="field-input" id="input-title-1" type="text" maxlength="20">
+            </label>
+            <label class="field">
+              <span class="field-label">Title Line 2</span>
+              <input class="field-input" id="input-title-2" type="text" maxlength="20">
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">Subtitle</span>
+            <input class="field-input" id="input-subtitle" type="text" maxlength="38">
+          </label>
+          <label class="field">
+            <span class="field-label">Cold-Open Coordinates</span>
+            <input class="field-input" id="input-location" type="text" maxlength="38">
+          </label>
+          <label class="field">
+            <span class="field-label">Prologue Line 1</span>
+            <input class="field-input" id="input-quote-1" type="text" maxlength="44">
+          </label>
+          <label class="field">
+            <span class="field-label">Prologue Line 2</span>
+            <input class="field-input" id="input-quote-2" type="text" maxlength="44">
+          </label>
+          <div class="field-grid">
+            <label class="field">
+              <span class="field-label">Chapter Slate</span>
+              <input class="field-input" id="input-chapter" type="text" maxlength="28">
+            </label>
+            <label class="field">
+              <span class="field-label">Studio Credit</span>
+              <input class="field-input" id="input-credit" type="text" maxlength="32">
+            </label>
+          </div>
+        </section>
+
+        <section class="sheet-section">
+          <span class="section-label">Editorial Accent</span>
+          <div class="swatch-row" id="accent-swatches" role="radiogroup" aria-label="Accent color palette"></div>
+        </section>
+
+        <section class="sheet-section">
+          <span class="section-label">Motion &amp; Visual Layers</span>
+          <label class="field">
+            <span class="slider-row">
+              <span class="field-label">Transition Pace</span>
+              <span class="slider-value" id="value-pace">1.0×</span>
+            </span>
+            <input class="inspector-range" id="input-pace" type="range" min="0.7" max="1.4" step="0.05" value="1">
+          </label>
+
+          <div class="toggle-list">
+            <div class="toggle-item">
+              <span class="toggle-label">Film Grain Overlay</span>
+              <button class="toggle-switch" id="toggle-grain" type="button" role="switch" aria-checked="true" aria-label="Toggle film grain"></button>
+            </div>
+            <div class="toggle-item">
+              <span class="toggle-label">Atmospheric Dust Motes</span>
+              <button class="toggle-switch" id="toggle-atmosphere" type="button" role="switch" aria-checked="true" aria-label="Toggle atmospheric dust motes"></button>
+            </div>
+            <div class="toggle-item">
+              <span class="toggle-label">9:16 Safe-Zone Guides</span>
+              <button class="toggle-switch" id="toggle-safezone-sheet" type="button" role="switch" aria-checked="false" aria-label="Toggle safe zone guides"></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sheet-footer">
+        <button class="btn-secondary" id="btn-reset-config" type="button">Reset</button>
+        <button class="btn-secondary" id="btn-copy-config" type="button">Copy JSON</button>
+        <button class="btn-primary" id="btn-apply-config" type="button">Apply &amp; Replay</button>
+      </div>
+    </aside>
+
+    <div class="toast" id="studio-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Local Open-Source GSAP 3.13.0 -->
+  <script src="./src/vendor/gsap.min.js"></script>
+  <!-- Studio ES Module Entrypoint -->
+  <script type="module" src="./src/js/main.js"></script>
+</body>
+</html>
