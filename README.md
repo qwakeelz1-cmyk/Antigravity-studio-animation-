@@ -14,7 +14,8 @@ A mobile-friendly **2D documentary animation studio** built with pure **HTML, CS
   - **Act IV (`11.6s – 15.0s`)** — Title shifts cleanly into background depth, chapter slate and studio credit reveal, and cinema fade-to-black right at `15.00s`.
 - **Reusable GSAP Primitives & Transitions:** Clean, scrubbable JavaScript functions for building future scenes and documentary episodes.
 - **Android-First Controls:** Touch-sized playback buttons, thumb-friendly timeline scrubber with Act markers, playback speed (`0.5×`, `1×`, `1.5×`, `2×`), loop toggle, **9:16 Safe-Zone Guide** (Shorts/Reels/TikTok framing), **Fullscreen Cinema Preview**, and a slide-up **Sequence Inspector** to edit text, color palette, pace, and atmosphere layers live (with `localStorage` persistence and JSON export).
-- **PWA-Ready:** Includes `manifest.webmanifest` so Android Chrome can install the studio via **Add to Home screen**.
+- **Offline-Ready PWA:** Includes `manifest.webmanifest` (with subpath scoping) and a versioned Service Worker (`sw.js`) so Android Chrome can install the studio via **Add to Home screen** and load the core app shell offline.
+- **Deterministic Capture Foundation (`v1.1.0`):** Supports `?render=1` chrome-free stage mode, `AntigravityStudio.seekFrame(frameIndex, fps)`, `getFrameCount(fps)`, and analytical dust-mote positioning for repeatable future MP4 export (see [`docs/EXPORT_PIPELINE.md`](./docs/EXPORT_PIPELINE.md)).
 
 ---
 
@@ -24,7 +25,10 @@ A mobile-friendly **2D documentary animation studio** built with pure **HTML, CS
 Antigravity-studio-animation-/
 ├── index.html                        # Studio shell & 1080×1920 stage markup
 ├── manifest.webmanifest              # PWA manifest for Android Home Screen install
+├── sw.js                             # Offline app-shell Service Worker
 ├── .nojekyll                         # Clean GitHub Pages static serving
+├── docs/
+│   └── EXPORT_PIPELINE.md            # Free 1080×1920 MP4 export evaluation & recipe
 ├── assets/
 │   └── icon.svg                      # Studio app icon
 ├── src/
@@ -36,12 +40,12 @@ Antigravity-studio-animation-/
 │   │   ├── studio.css                # Mobile-first header, transport dock & inspector sheet
 │   │   └── stage.css                 # Native 1080×1920 stage layers, type & safe-zones
 │   └── js/
-│       ├── main.js                   # App bootstrapper & window.AntigravityStudio API
+│       ├── main.js                   # App bootstrapper, render mode & window.AntigravityStudio API
 │       ├── config/
 │       │   └── defaults.js           # Stage dimensions, palettes, acts & default copy
 │       ├── core/
 │       │   ├── stageScaler.js        # ResizeObserver-based 9:16 uniform scaler
-│       │   ├── atmosphere.js         # Lightweight canvas dust-mote generator
+│       │   ├── atmosphere.js         # Deterministic canvas dust-mote generator
 │       │   └── studioState.js        # Reactive state store + localStorage persistence
 │       ├── animations/
 │       │   ├── primitives.js         # Reusable GSAP building blocks
@@ -65,9 +69,9 @@ Antigravity-studio-animation-/
 2. Tap **Settings** → **Pages**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
 4. Select branch **`main`** and folder **`/ (root)`**, then tap **Save**.
-5. Wait ~60 seconds, then open your live preview URL:
+5. Wait ~60 seconds, then open the **exact case-sensitive URL** (lowercase `a` or omitting the trailing `-` will return a GitHub Pages 404):
    `https://qwakeelz1-cmyk.github.io/Antigravity-studio-animation-/`
-6. In Chrome on Android, tap **`⋮` → Add to Home screen** to launch it fullscreen like a native studio app.
+6. In Chrome on Android, tap **`⋮` → Add to Home screen** to launch it fullscreen like a native studio app (works offline after the first load).
 
 ### Option 2: Run Locally with Termux (Offline Android Workflow)
 Because ES modules (`type="module"`) need an HTTP server rather than `file://`:

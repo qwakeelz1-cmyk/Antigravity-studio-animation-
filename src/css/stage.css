@@ -519,13 +519,16 @@
 
 .safezone-tag {
   position: absolute;
-  top: -36px;
-  left: 0;
+  top: 14px;
+  left: 16px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(8, 9, 11, 0.72);
   font-family: var(--font-mono);
   font-size: 18px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(242, 237, 228, 0.56);
+  color: rgba(242, 237, 228, 0.72);
 }
 
 .safezone-ui-right {

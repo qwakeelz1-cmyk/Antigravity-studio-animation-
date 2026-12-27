@@ -11,6 +11,7 @@ import {
   getAccentById,
 } from '../src/js/config/defaults.js';
 import { computeStageFit } from '../src/js/core/stageScaler.js';
+import { computeMotePosition } from '../src/js/core/atmosphere.js';
 import { formatArchivalTimecode } from '../src/js/sequences/documentaryIntro.js';
 import { formatShortTime, getActiveAct } from '../src/js/ui/controls.js';
 import * as primitives from '../src/js/animations/primitives.js';
@@ -23,6 +24,8 @@ const rootDir = process.cwd();
 const requiredFiles = [
   'index.html',
   'manifest.webmanifest',
+  'sw.js',
+  'docs/EXPORT_PIPELINE.md',
   'assets/icon.svg',
   'src/vendor/gsap.min.js',
   'src/css/tokens.css',
@@ -90,8 +93,9 @@ assert.equal(getActiveAct(13.5).id, 'ACT IV');
 assert.ok(ACCENT_PALETTES.length >= 4);
 assert.equal(getAccentById('missing').id, ACCENT_PALETTES[0].id);
 
-// 7. Verify reusable animation function exports
+// 7. Verify reusable animation function exports & deterministic math helpers
 for (const fnName of [
+  'computeTypewriterSlice',
   'maskedTextReveal',
   'maskedTextExit',
   'drawRule',
@@ -106,13 +110,59 @@ for (const fnName of [
   assert.equal(typeof primitives[fnName], 'function', `Missing primitive: ${fnName}`);
 }
 
+assert.equal(primitives.computeTypewriterSlice('ANTARCTICA', -0.2), '');
+assert.equal(primitives.computeTypewriterSlice('ANTARCTICA', 0), '');
+assert.equal(primitives.computeTypewriterSlice('ANTARCTICA', 0.5), 'ANTAR');
+assert.equal(primitives.computeTypewriterSlice('ANTARCTICA', 1.2), 'ANTARCTICA');
+
+const sampleMote = { x: 100, y: 200, vx: 2.5, vy: -8, alpha: 0.2, phase: 0.5 };
+const p1 = computeMotePosition(sampleMote, 5.25, 540, 960);
+const p2 = computeMotePosition(sampleMote, 5.25, 540, 960);
+assert.deepEqual(p1, p2, 'computeMotePosition must be deterministic');
+assert.ok(p1.x >= -12 && p1.x <= 552, `Mote x out of wrap bounds: ${p1.x}`);
+assert.ok(p1.y >= -12 && p1.y <= 972, `Mote y out of wrap bounds: ${p1.y}`);
+
 for (const fnName of ['shutterTransition', 'beamWipe', 'sceneFade', 'depthShift']) {
   assert.equal(typeof transitions[fnName], 'function', `Missing transition: ${fnName}`);
 }
 
 assert.equal(typeof getSequence('documentary-intro').build, 'function');
 
-// 8. Verify all 12 Antigravity workspace skills exist with valid frontmatter & sections
+// 8. Verify PWA manifest, offline Service Worker, and regression guards
+const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.webmanifest'), 'utf8'));
+assert.equal(manifest.id, './');
+assert.equal(manifest.start_url, './index.html');
+assert.equal(manifest.scope, './');
+assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'Manifest must define icons');
+
+const swSource = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
+for (const asset of [
+  './index.html',
+  './manifest.webmanifest',
+  './assets/icon.svg',
+  './src/vendor/gsap.min.js',
+  './src/js/main.js',
+]) {
+  assert.ok(swSource.includes(`'${asset}'`), `sw.js missing cached asset: ${asset}`);
+}
+
+const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+assert.ok(indexHtml.includes('rel="apple-touch-icon"'), 'index.html should include apple-touch-icon');
+assert.ok(/id="customize-sheet"[^>]*\binert\b/.test(indexHtml), 'Closed customize-sheet should start inert');
+
+const stageCss = fs.readFileSync(path.join(rootDir, 'src/css/stage.css'), 'utf8');
+assert.ok(!/\.safezone-tag\s*\{[^}]*top:\s*-36px/.test(stageCss), 'safezone-tag must not overlap REEL 01 top rail');
+
+const introSource = fs.readFileSync(path.join(rootDir, 'src/js/sequences/documentaryIntro.js'), 'utf8');
+assert.ok(introSource.includes('immediateRender: false'), 'Closing curtain fade must defer immediateRender');
+assert.ok(introSource.includes('computeTypewriterSlice'), 'documentaryIntro must scrub-sync typewriter text');
+assert.ok(introSource.includes('opacity: 1, y: 0'), 'resetStageState must reset openCoords y offset');
+
+const controlsSource = fs.readFileSync(path.join(rootDir, 'src/js/ui/controls.js'), 'utf8');
+assert.ok(controlsSource.includes('pointercancel'), 'controls must release scrub state on pointercancel');
+assert.ok(controlsSource.includes('touchcancel'), 'controls must release scrub state on touchcancel');
+
+// 9. Verify all 12 Antigravity workspace skills exist with valid frontmatter & sections
 const expectedSkills = [
   'animation-director',
   'gsap-animation',
@@ -157,4 +207,4 @@ for (const skillName of expectedSkills) {
   }
 }
 
-console.log('✓ All Antigravity Studio and 12-skill validation tests passed.');
+console.log('✓ All Antigravity Studio, PWA, determinism, and 12-skill validation tests passed.');

@@ -29,6 +29,8 @@
   border-bottom: 1px solid var(--border-subtle);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  user-select: none;
+  -webkit-user-select: none;
   transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
@@ -159,6 +161,25 @@ body.cinema-mode .cinema-exit-btn {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
+}
+
+/* Deterministic headless capture mode (?render=1) — stage only, zero chrome */
+body.render-mode .studio-header,
+body.render-mode .transport-dock,
+body.render-mode .cinema-exit-btn,
+body.render-mode .studio-sheet,
+body.render-mode .sheet-scrim,
+body.render-mode .toast {
+  display: none !important;
+}
+
+body.render-mode .stage-viewport {
+  padding: 0;
+}
+
+body.render-mode .stage-shell {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* ---------- Bottom Transport Dock ---------- */
@@ -560,6 +581,20 @@ body.cinema-mode .cinema-exit-btn {
   border-radius: 50%;
   background: var(--stage-accent);
   border: 2px solid var(--bg-surface);
+}
+
+.inspector-range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(242, 237, 228, 0.16);
+}
+
+.inspector-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--stage-accent);
 }
 
 /* Color swatches */

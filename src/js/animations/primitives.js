@@ -153,6 +153,16 @@ export function slowParallaxDrift(target, options = {}, gsapRef) {
 }
 
 /**
+ * Pure helper returning the exact typewriter substring for a normalized progress [0..1].
+ */
+export function computeTypewriterSlice(fullText, progress) {
+  const text = String(fullText ?? '');
+  const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+  const count = Math.round(clamped * text.length);
+  return text.slice(0, count);
+}
+
+/**
  * Deterministic scrubbable typewriter reveal for documentary coordinates/timestamps.
  */
 export function typewriterText(target, fullText, options = {}, gsapRef) {
@@ -160,6 +170,11 @@ export function typewriterText(target, fullText, options = {}, gsapRef) {
   const { duration = 1.2, delay = 0, ease = 'none' } = options;
   const text = String(fullText ?? '');
   const state = { chars: 0 };
+
+  const sync = () => {
+    const count = Math.max(0, Math.min(text.length, Math.round(state.chars)));
+    target.textContent = text.slice(0, count);
+  };
 
   return gsap.fromTo(
     state,
@@ -169,12 +184,14 @@ export function typewriterText(target, fullText, options = {}, gsapRef) {
       duration,
       delay,
       ease,
-      onUpdate: () => {
-        const count = Math.round(state.chars);
-        target.textContent = text.slice(0, count);
-      },
+      immediateRender: false,
+      onStart: sync,
+      onUpdate: sync,
       onComplete: () => {
         target.textContent = text;
+      },
+      onReverseComplete: () => {
+        target.textContent = '';
       },
     }
   );

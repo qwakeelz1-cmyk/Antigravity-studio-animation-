@@ -38,6 +38,7 @@ function bootstrapStudio() {
   const stageScaler = createStageScaler({ viewportEl, shellEl, stageEl });
   const atmosphere = createAtmosphere(atmosphereCanvas);
 
+  let renderMode = false;
   let activeTimeline = null;
   let controls = null;
   let inspector = null;
@@ -51,10 +52,33 @@ function bootstrapStudio() {
 
     stageEl.classList.toggle('no-grain', !snapshot.grain);
     stageEl.classList.toggle('no-atmosphere', !snapshot.atmosphere);
-    stageEl.classList.toggle('show-safezone', Boolean(snapshot.safeZone));
+    stageEl.classList.toggle('show-safezone', Boolean(snapshot.safeZone) && !renderMode);
 
     atmosphere.setAccent(accent.rgb);
     atmosphere.setEnabled(snapshot.atmosphere);
+  }
+
+  function seekExact(seconds) {
+    if (!activeTimeline) return 0;
+    const duration = activeTimeline.duration() || 15;
+    const clamped = Math.max(0, Math.min(duration, Number(seconds) || 0));
+    activeTimeline.pause();
+    activeTimeline.time(clamped, false);
+    atmosphere.renderAtTime(clamped);
+    return clamped;
+  }
+
+  function setRenderMode(enabled) {
+    renderMode = Boolean(enabled);
+    document.body.classList.toggle('render-mode', renderMode);
+    atmosphere.setLiveEnabled(!renderMode);
+    controls?.setUiEnabled(!renderMode);
+    applyVisualFlags(state.get());
+    stageScaler.update();
+    if (renderMode && activeTimeline) {
+      activeTimeline.pause();
+      atmosphere.renderAtTime(activeTimeline.time());
+    }
   }
 
   function buildSequence({ autoplay = true, startTime = 0 } = {}) {
@@ -70,18 +94,20 @@ function bootstrapStudio() {
     tl.timeScale(speedMultiplier * (snapshot.pace || 1));
 
     tl.eventCallback('onComplete', () => {
-      if (state.get().loop) {
+      if (!renderMode && state.get().loop) {
         tl.restart();
       }
     });
 
     activeTimeline = tl;
+    controls?.renderActMarkers(tl.duration() || snapshot.duration || 15);
     applyVisualFlags(snapshot);
 
-    if (autoplay) {
+    if (autoplay && !renderMode) {
       tl.play(startTime);
     } else {
       tl.pause(startTime);
+      atmosphere.renderAtTime(startTime);
     }
 
     return tl;
@@ -111,11 +137,11 @@ function bootstrapStudio() {
     showToast,
     onApply: (patch) => {
       state.update(patch);
-      buildSequence({ autoplay: true, startTime: 0 });
+      buildSequence({ autoplay: !renderMode, startTime: 0 });
     },
     onReset: () => {
       const snapshot = state.reset();
-      buildSequence({ autoplay: true, startTime: 0 });
+      buildSequence({ autoplay: !renderMode, startTime: 0 });
       return snapshot;
     },
   });
@@ -131,32 +157,69 @@ function bootstrapStudio() {
     }
   });
 
-  // Start initial 15-second documentary intro immediately
-  buildSequence({ autoplay: true, startTime: 0 });
+  const urlParams = new URLSearchParams(window.location.search);
+  const startInRenderMode = urlParams.get('render') === '1';
 
-  // Expose clean public scripting API for future expansion & mobile DevTools tweaking
+  // Start initial 15-second documentary intro (or hold at frame 0 in render mode)
+  buildSequence({ autoplay: !startInRenderMode, startTime: 0 });
+  if (startInRenderMode) {
+    setRenderMode(true);
+    seekExact(0);
+  }
+
+  const readyPromise = (document.fonts && document.fonts.ready)
+    ? document.fonts.ready.catch(() => undefined)
+    : Promise.resolve();
+
+  // Register offline Service Worker for installable Android PWA (skipped in render mode)
+  if (!startInRenderMode && 'serviceWorker' in navigator) {
+    const isSecureLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (window.location.protocol === 'https:' || isSecureLocal) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+          // Offline caching is a progressive enhancement; do not break preview if registration fails
+        });
+      });
+    }
+  }
+
+  // Expose clean public scripting & deterministic frame-capture API
   window.AntigravityStudio = {
-    version: '1.0.0',
+    version: '1.1.0',
     stage: STAGE_CONFIG,
     primitives,
     transitions,
+    ready: readyPromise,
     getConfig: () => state.get(),
     updateConfig: (patch, { replay = true } = {}) => {
       const next = state.update(patch);
       if (replay) {
-        buildSequence({ autoplay: true, startTime: 0 });
+        buildSequence({ autoplay: !renderMode, startTime: 0 });
       }
       return next;
     },
     resetConfig: () => {
       const next = state.reset();
-      buildSequence({ autoplay: true, startTime: 0 });
+      buildSequence({ autoplay: !renderMode, startTime: 0 });
       return next;
     },
     play: () => activeTimeline?.play(),
     pause: () => activeTimeline?.pause(),
     restart: () => activeTimeline?.restart(),
-    seek: (seconds) => activeTimeline?.time(Number(seconds) || 0),
+    seek: (seconds) => seekExact(seconds),
+    seekExact,
+    seekFrame: (frameIndex, fps = STAGE_CONFIG.fps) => {
+      const safeFps = Math.max(1, Number(fps) || STAGE_CONFIG.fps);
+      const safeFrame = Math.max(0, Math.floor(Number(frameIndex) || 0));
+      return seekExact(safeFrame / safeFps);
+    },
+    getFrameCount: (fps = STAGE_CONFIG.fps) => {
+      const safeFps = Math.max(1, Number(fps) || STAGE_CONFIG.fps);
+      const duration = activeTimeline ? activeTimeline.duration() : state.get().duration || 15;
+      return Math.round(duration * safeFps);
+    },
+    setRenderMode,
+    isRenderMode: () => renderMode,
     getTimeline: () => activeTimeline,
     getScale: () => stageScaler.getScale(),
   };

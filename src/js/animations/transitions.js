@@ -64,8 +64,12 @@ export function beamWipe(beamEl, options = {}, gsapRef) {
  */
 export function sceneFade(target, options = {}, gsapRef) {
   const gsap = requireGsap(gsapRef);
-  const { from = 0, to = 1, duration = 0.8, ease = 'power2.inOut' } = options;
-  return gsap.fromTo(target, { opacity: from }, { opacity: to, duration, ease });
+  const { from = 0, to = 1, duration = 0.8, ease = 'power2.inOut', immediateRender = true } = options;
+  return gsap.fromTo(
+    target,
+    { opacity: from },
+    { opacity: to, duration, ease, immediateRender }
+  );
 }
 
 /**

@@ -1,4 +1,5 @@
 import {
+  computeTypewriterSlice,
   crosshairFocus,
   drawRule,
   drawSvgCircle,
@@ -122,9 +123,9 @@ function resetStageState(gsap, els) {
   gsap.set(els.crosshair, { opacity: 0, scale: 1.5 });
   gsap.set([els.metaReel, els.metaAspect, els.metaTimecode, els.metaSeries], { opacity: 0, y: 0 });
   gsap.set([els.openRule, els.quoteRule, els.heroDivider, els.creditRule], { scaleX: 0, opacity: 0 });
-  gsap.set(els.openCoords, { opacity: 1 });
+  gsap.set(els.openCoords, { opacity: 1, y: 0 });
   els.openCoords.textContent = '';
-  gsap.set([els.openSubnote, els.quoteEyebrow, els.quoteLine1, els.quoteLine2], { yPercent: 115, opacity: 0 });
+  gsap.set([els.openSubnote, els.quoteEyebrow, els.quoteLine1, els.quoteLine2], { y: 0, yPercent: 115, opacity: 0 });
   gsap.set(els.actHero, { y: 0, scale: 1, opacity: 1 });
   gsap.set(els.heroEmblem, { opacity: 0, scale: 0.78, rotation: -30 });
   gsap.set(els.emblemRing, { rotation: 0, transformOrigin: '50% 50%' });
@@ -154,10 +155,19 @@ export function buildDocumentaryIntro(stageEl, config, gsapRef) {
   const { els } = applySequenceConfigToStage(stageEl, config);
   resetStageState(gsap, els);
 
+  const coordStart = 0.95;
+  const coordDuration = 1.25;
+
+  const syncTimeDependentText = (timeSeconds) => {
+    els.metaTimecode.textContent = formatArchivalTimecode(timeSeconds);
+    const progress = (timeSeconds - coordStart) / coordDuration;
+    els.openCoords.textContent = computeTypewriterSlice(config.locationMeta, progress);
+  };
+
   const tl = gsap.timeline({
     paused: true,
     onUpdate: () => {
-      els.metaTimecode.textContent = formatArchivalTimecode(tl.time());
+      syncTimeDependentText(tl.time());
     },
   });
 
@@ -200,7 +210,7 @@ export function buildDocumentaryIntro(stageEl, config, gsapRef) {
 
   // Location rule + typewriter coordinates + subnote
   tl.add(drawRule(els.openRule, { duration: 0.85 }, gsap), 0.75);
-  tl.add(typewriterText(els.openCoords, config.locationMeta, { duration: 1.25 }, gsap), 0.95);
+  tl.add(typewriterText(els.openCoords, config.locationMeta, { duration: coordDuration }, gsap), coordStart);
   tl.add(maskedTextReveal(els.openSubnote, { duration: 0.75 }, gsap), 1.45);
 
   // Exit Act I slate cleanly
@@ -257,8 +267,11 @@ export function buildDocumentaryIntro(stageEl, config, gsapRef) {
   tl.add(maskedTextReveal(els.creditChapter, { duration: 0.85 }, gsap), 12.15);
   tl.add(maskedTextReveal(els.creditStudio, { duration: 0.75 }, gsap), 12.48);
 
-  // Final cinema fade-to-black landing cleanly at exactly 15.00s
-  tl.add(sceneFade(els.curtain, { from: 0, to: 1, duration: 1.05, ease: 'power2.inOut' }, gsap), 13.95);
+  // Final cinema fade-to-black landing cleanly at exactly 15.00s (deferred so t=0 stays black)
+  tl.add(
+    sceneFade(els.curtain, { from: 0, to: 1, duration: 1.05, ease: 'power2.inOut', immediateRender: false }, gsap),
+    13.95
+  );
 
   // Force exact duration anchor at 15.0s so scrubber & loop stay locked
   tl.to({}, { duration: 0 }, 15.0);

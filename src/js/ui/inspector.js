@@ -1,4 +1,4 @@
-import { ACCENT_PALETTES } from '../config/defaults.js';
+import { ACCENT_PALETTES, DEFAULT_SEQUENCE_CONFIG } from '../config/defaults.js';
 
 /**
  * Touch-friendly slide-up Sequence Inspector (side drawer on desktop).
@@ -83,6 +83,7 @@ export function createInspector({ state, onApply, onReset, showToast }) {
 
   function openSheet() {
     populateForm(state.get());
+    sheet.removeAttribute('inert');
     sheet.classList.add('is-open');
     scrim.classList.add('is-open');
     sheet.setAttribute('aria-hidden', 'false');
@@ -93,6 +94,7 @@ export function createInspector({ state, onApply, onReset, showToast }) {
     sheet.classList.remove('is-open');
     scrim.classList.remove('is-open');
     sheet.setAttribute('aria-hidden', 'true');
+    sheet.setAttribute('inert', '');
     btnOpen.setAttribute('aria-expanded', 'false');
   }
 
@@ -138,14 +140,14 @@ export function createInspector({ state, onApply, onReset, showToast }) {
 
   btnApply.addEventListener('click', () => {
     const patch = {
-      titleLine1: inputTitle1.value.trim() || 'SILENT',
-      titleLine2: inputTitle2.value.trim() || 'FRONTIERS',
-      subtitle: inputSubtitle.value.trim() || 'BENEATH THE ICE',
-      locationMeta: inputLocation.value.trim() || "ANTARCTICA · 77°50'S · 1958",
-      quoteLine1: inputQuote1.value.trim() || 'Some places remember a world',
-      quoteLine2: inputQuote2.value.trim() || 'we have never seen.',
-      chapterLabel: inputChapter.value.trim() || 'CHAPTER I · 77°50′S',
-      creditLine: inputCredit.value.trim() || 'ANTIGRAVITY STUDIO · MMXXVI',
+      titleLine1: inputTitle1.value.trim() || DEFAULT_SEQUENCE_CONFIG.titleLine1,
+      titleLine2: inputTitle2.value.trim() || DEFAULT_SEQUENCE_CONFIG.titleLine2,
+      subtitle: inputSubtitle.value.trim() || DEFAULT_SEQUENCE_CONFIG.subtitle,
+      locationMeta: inputLocation.value.trim() || DEFAULT_SEQUENCE_CONFIG.locationMeta,
+      quoteLine1: inputQuote1.value.trim() || DEFAULT_SEQUENCE_CONFIG.quoteLine1,
+      quoteLine2: inputQuote2.value.trim() || DEFAULT_SEQUENCE_CONFIG.quoteLine2,
+      chapterLabel: inputChapter.value.trim() || DEFAULT_SEQUENCE_CONFIG.chapterLabel,
+      creditLine: inputCredit.value.trim() || DEFAULT_SEQUENCE_CONFIG.creditLine,
       accentId: selectedAccentId,
       pace: parseFloat(inputPace.value) || 1,
     };

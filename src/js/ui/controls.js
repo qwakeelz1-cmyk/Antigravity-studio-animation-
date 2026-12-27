@@ -38,14 +38,30 @@ export function createControls({ state, getTimeline, onToggleSafeZone, onReplay,
   const btnExitCinema = document.getElementById('btn-exit-cinema');
   const stageShell = document.getElementById('stage-shell');
   const scrubber = document.getElementById('timeline-scrubber');
+  const scrubberTrack = document.getElementById('scrubber-track');
   const scrubberFill = document.getElementById('scrubber-fill');
   const timecodeCurrent = document.getElementById('timecode-current');
+  const timecodeDuration = document.querySelector('.timecode-duration');
   const actLabel = document.getElementById('act-label');
 
   let speedIndex = SPEED_OPTIONS.indexOf(1);
   let isScrubbing = false;
   let wasPlayingBeforeScrub = false;
   let uiRafId = null;
+  let uiEnabled = true;
+
+  function renderActMarkers(duration = 15) {
+    if (!scrubberTrack || !duration) return;
+    scrubberTrack.querySelectorAll('.scrubber-marker').forEach((node) => node.remove());
+    ACT_MARKERS.slice(1).forEach((marker) => {
+      const pct = Math.min(100, Math.max(0, (marker.start / duration) * 100));
+      const dot = document.createElement('span');
+      dot.className = 'scrubber-marker';
+      dot.style.left = `${pct.toFixed(2)}%`;
+      dot.title = `${marker.id}: ${marker.name}`;
+      scrubberTrack.appendChild(dot);
+    });
+  }
 
   function renderPlayButton(isPlaying) {
     iconPlay.toggleAttribute('hidden', isPlaying);
@@ -64,24 +80,50 @@ export function createControls({ state, getTimeline, onToggleSafeZone, onReplay,
     btnSafezone.setAttribute('aria-pressed', String(enabled));
   }
 
+  function updateReadouts(t, duration) {
+    const pct = (t / duration) * 100;
+    if (!isScrubbing) {
+      scrubber.max = String(duration);
+      scrubber.value = t.toFixed(2);
+    }
+    const formatted = formatShortTime(t);
+    const activeAct = getActiveAct(t);
+    scrubberFill.style.width = `${pct.toFixed(2)}%`;
+    scrubber.setAttribute('aria-valuetext', `${formatted} of ${formatShortTime(duration)}, ${activeAct.id}`);
+    timecodeCurrent.textContent = formatted;
+    if (timecodeDuration) {
+      timecodeDuration.textContent = ` / ${formatShortTime(duration)}`;
+    }
+    actLabel.textContent = activeAct.id;
+  }
+
   function syncTimelineUI() {
+    if (!uiEnabled || document.hidden) {
+      uiRafId = null;
+      return;
+    }
+
     const tl = getTimeline();
     if (tl) {
       const duration = tl.duration() || 15;
       const t = Math.min(duration, Math.max(0, tl.time()));
-      const pct = (t / duration) * 100;
-
-      if (!isScrubbing) {
-        scrubber.max = String(duration);
-        scrubber.value = t.toFixed(2);
-      }
-      scrubberFill.style.width = `${pct.toFixed(2)}%`;
-      timecodeCurrent.textContent = formatShortTime(t);
-      actLabel.textContent = getActiveAct(t).id;
+      updateReadouts(t, duration);
       renderPlayButton(!tl.paused() && tl.progress() < 1);
     }
 
     uiRafId = window.requestAnimationFrame(syncTimelineUI);
+  }
+
+  function startUiLoop() {
+    if (!uiEnabled || uiRafId !== null || document.hidden) return;
+    uiRafId = window.requestAnimationFrame(syncTimelineUI);
+  }
+
+  function stopUiLoop() {
+    if (uiRafId !== null) {
+      window.cancelAnimationFrame(uiRafId);
+      uiRafId = null;
+    }
   }
 
   function togglePlayPause() {
@@ -107,6 +149,7 @@ export function createControls({ state, getTimeline, onToggleSafeZone, onReplay,
     const duration = tl.duration() || 15;
     const nextTime = Math.min(duration, Math.max(0, tl.time() + deltaSeconds));
     tl.time(nextTime);
+    updateReadouts(nextTime, duration);
   }
 
   function cycleSpeed() {
@@ -125,10 +168,36 @@ export function createControls({ state, getTimeline, onToggleSafeZone, onReplay,
     return SPEED_OPTIONS[speedIndex];
   }
 
-  function setCinemaMode(enabled) {
+  function setCinemaMode(enabled, { syncNativeFullscreen = true } = {}) {
     document.body.classList.toggle('cinema-mode', enabled);
+
+    if (syncNativeFullscreen) {
+      if (enabled && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {
+          // CSS cinema mode still works when native fullscreen is unsupported or blocked
+        });
+      } else if (!enabled && document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
     // Wait one frame for CSS layout change, then refit exact 9:16 stage
     window.requestAnimationFrame(() => stageScaler.update());
+  }
+
+  function handleFullscreenChange() {
+    const inNativeFullscreen = Boolean(document.fullscreenElement);
+    if (!inNativeFullscreen && document.body.classList.contains('cinema-mode')) {
+      setCinemaMode(false, { syncNativeFullscreen: false });
+    }
+  }
+
+  function handleVisibilityChange() {
+    if (document.hidden) {
+      stopUiLoop();
+    } else {
+      startUiLoop();
+    }
   }
 
   btnPlay.addEventListener('click', togglePlayPause);
@@ -167,7 +236,7 @@ export function createControls({ state, getTimeline, onToggleSafeZone, onReplay,
     togglePlayPause();
   });
 
-  // Precision range scrubbing
+  // Precision range scrubbing (cancel-safe for Android edge-swipe gestures)
   function beginScrub() {
     const tl = getTimeline();
     if (!tl) return;
@@ -196,12 +265,14 @@ export function createControls({ state, getTimeline, onToggleSafeZone, onReplay,
     tl.pause();
     tl.time(targetTime);
     const duration = tl.duration() || 15;
-    scrubberFill.style.width = `${((targetTime / duration) * 100).toFixed(2)}%`;
-    timecodeCurrent.textContent = formatShortTime(targetTime);
-    actLabel.textContent = getActiveAct(targetTime).id;
+    updateReadouts(targetTime, duration);
   });
   window.addEventListener('pointerup', endScrub);
+  window.addEventListener('pointercancel', endScrub);
   window.addEventListener('touchend', endScrub, { passive: true });
+  window.addEventListener('touchcancel', endScrub, { passive: true });
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   // Keyboard shortcuts for desktop or Android Bluetooth keyboard users
   window.addEventListener('keydown', (event) => {
@@ -230,18 +301,34 @@ export function createControls({ state, getTimeline, onToggleSafeZone, onReplay,
 
   // Initial visual state
   const init = state.get();
+  renderActMarkers(init.duration || 15);
   renderLoopButton(init.loop);
   renderSafeZoneButton(init.safeZone);
-  uiRafId = window.requestAnimationFrame(syncTimelineUI);
+  startUiLoop();
 
   return {
     getSelectedSpeed,
+    setUiEnabled(enabled) {
+      uiEnabled = Boolean(enabled);
+      if (uiEnabled) {
+        startUiLoop();
+      } else {
+        stopUiLoop();
+      }
+    },
+    renderActMarkers,
     syncState(snapshot) {
       renderLoopButton(snapshot.loop);
       renderSafeZoneButton(snapshot.safeZone);
     },
     destroy() {
-      if (uiRafId !== null) window.cancelAnimationFrame(uiRafId);
+      stopUiLoop();
+      window.removeEventListener('pointerup', endScrub);
+      window.removeEventListener('pointercancel', endScrub);
+      window.removeEventListener('touchend', endScrub);
+      window.removeEventListener('touchcancel', endScrub);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     },
   };
 }
