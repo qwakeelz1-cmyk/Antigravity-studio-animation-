@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'antigravity-studio-v1.1.0';
+const CACHE_VERSION = 'antigravity-studio-v1.1.1';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigations so fresh deployments propagate cleanly
+  // Network-first for HTML navigations so fresh deployments always propagate cleanly
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
       fetch(request)
@@ -69,9 +69,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for versioned studio shell assets with background fallback
+  // Network-first for studio CSS/JS so mixed versions cannot deadlock during releases,
+  // with ignoreSearch offline fallback to the precached shell.
+  if (request.destination === 'style' || request.destination === 'script') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Cache-first for static assets (icons, manifest)
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
         if (response.ok && response.type === 'basic') {

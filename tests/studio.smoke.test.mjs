@@ -148,7 +148,13 @@ for (const asset of [
 
 const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 assert.ok(indexHtml.includes('rel="apple-touch-icon"'), 'index.html should include apple-touch-icon');
-assert.ok(/id="customize-sheet"[^>]*\binert\b/.test(indexHtml), 'Closed customize-sheet should start inert');
+assert.ok(indexHtml.includes('src/css/stage.css?v='), 'index.html should version CSS assets to prevent CDN cache skew');
+assert.ok(indexHtml.includes('src/js/main.js?v='), 'index.html should version main.js entrypoint');
+assert.ok(!/id="customize-sheet"[^>]*\binert\b/.test(indexHtml), 'Static inert on HTML risks cache-skew deadlock');
+
+const inspectorSource = fs.readFileSync(path.join(rootDir, 'src/js/ui/inspector.js'), 'utf8');
+assert.ok(inspectorSource.includes("sheet.setAttribute('inert', '')"), 'inspector.js must manage inert state');
+assert.ok(inspectorSource.includes("sheet.removeAttribute('inert')"), 'inspector.js must remove inert on open');
 
 const stageCss = fs.readFileSync(path.join(rootDir, 'src/css/stage.css'), 'utf8');
 assert.ok(!/\.safezone-tag\s*\{[^}]*top:\s*-36px/.test(stageCss), 'safezone-tag must not overlap REEL 01 top rail');

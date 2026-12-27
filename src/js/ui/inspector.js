@@ -173,6 +173,7 @@ export function createInspector({ state, onApply, onReset, showToast }) {
   });
 
   populateForm(state.get());
+  sheet.setAttribute('inert', '');
 
   return {
     open: openSheet,
