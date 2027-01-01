@@ -1,0 +1,95 @@
+name: Render Documentary Video
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feat/render-pipeline
+    paths:
+      - "index.html"
+      - "src/**"
+      - "render.py"
+      - "verify_video.py"
+      - "browser_qa.py"
+      - ".github/workflows/render-video.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "src/**"
+      - "render.py"
+      - "verify_video.py"
+      - "browser_qa.py"
+      - ".github/workflows/render-video.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-video-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-and-verify:
+    name: QA, Render & Verify 1080x1920 MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+
+      - name: Install Playwright and Chromium
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install playwright
+          python3 -m playwright install chromium
+          python3 -m playwright install-deps chromium
+
+      - name: Run studio smoke tests
+        run: node tests/studio.smoke.test.mjs
+
+      - name: Run browser QA
+        run: python3 browser_qa.py
+
+      - name: Render documentary MP4
+        run: python3 render.py
+
+      - name: Verify rendered MP4 specifications
+        run: python3 verify_video.py output/documentary-short.mp4
+
+      - name: Upload verified MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentary-short-mp4
+          path: output/documentary-short.mp4
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload render log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-log
+          path: logs/render.log
+          if-no-files-found: ignore
+          retention-days: 7
